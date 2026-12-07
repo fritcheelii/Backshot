@@ -18,19 +18,31 @@ jobs:
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnullvm
 
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
 
+      - name: Install build tools (tools.lock)
+        shell: pwsh
+        run: python -I scripts/dev.py tools
+
       - name: Build longshot-builder
         shell: pwsh
-        run: cargo build --locked --release -p longshot-builder
+        run: python -I scripts/dev.py cargo -- build --locked --release -p longshot-builder
 
       - name: Stage Backshot-Builder.exe
         shell: pwsh
         run: |
+          $exe = "target/x86_64-pc-windows-gnullvm/release/longshot-builder.exe"
+          if (-not (Test-Path $exe)) {
+            $found = Get-ChildItem -Path target -Recurse -Filter "longshot-builder.exe" | Select-Object -First 1
+            if (-not $found) { throw "longshot-builder.exe not found under target/" }
+            $exe = $found.FullName
+          }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item -Force target/release/longshot-builder.exe dist/Backshot-Builder.exe
+          Copy-Item -Force $exe dist/Backshot-Builder.exe
           Get-Item dist/Backshot-Builder.exe | Select-Object Name, Length
 
       - name: Upload Backshot-Builder artifact
