@@ -1,0 +1,42 @@
+name: build-backshot-windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Backshot-Builder (Windows x64)
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build longshot-builder
+        shell: pwsh
+        run: cargo build --locked --release -p longshot-builder
+
+      - name: Stage Backshot-Builder.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Force target/release/longshot-builder.exe dist/Backshot-Builder.exe
+          Get-Item dist/Backshot-Builder.exe | Select-Object Name, Length
+
+      - name: Upload Backshot-Builder artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Backshot-Builder-Windows-x64
+          path: dist/Backshot-Builder.exe
+          if-no-files-found: error
+          retention-days: 7
